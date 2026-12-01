@@ -540,23 +540,16 @@
 
   <script>
     const pageData = {
-      'screen-0': { title: 'lf_program_warning', url: 'Liberfable/chapter0/R8/beginning' },
-      'screen-1': { title: 'lf_program_message', url: 'Liberfable/chapter0/R8/test1' },
-      'screen-2': { title: 'lf_program_talking', url: 'Liberfable/chapter0/R8/test2' },
-      'screen-3': { title: 'lf_program_searching', url: 'Liberfable/chapter0/R8/test3' },
-      'screen-end': { title: 'Thank You', url: 'Liberfable/chapter0/R8/finish/thank_you' }
+      'screen-0': { title: 'lf_program_warning' },
+      'screen-1': { title: 'lf_program_message' },
+      'screen-2': { title: 'lf_program_talking' },
+      'screen-3': { title: 'lf_program_searching' },
+      'screen-end': { title: 'Thank You' }
     };
 
     function updatePageRoute(screenId) {
       if (!pageData[screenId]) return;
       document.title = pageData[screenId].title;
-      try {
-        if (window.location.protocol === 'file:') {
-          window.location.hash = '/' + pageData[screenId].url;
-        } else {
-          history.pushState(null, '', '/' + pageData[screenId].url);
-        }
-      } catch (e) {}
     }
 
     function switchScreen(fromId, toId) {

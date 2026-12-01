@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>lf_program_warning</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: "Courier New", Courier, "MS Gothic", monospace;
+      letter-spacing: 0.08em;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 800px;
+      padding: 40px 20px;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: fadeIn 0.8s ease;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .warning-box {
+      border: 1px solid #ffffff;
+      padding: 30px;
+      text-align: left;
+      width: 100%;
+      margin-bottom: 30px;
+      line-height: 1.8;
+    }
+    .warning-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 18px;
+      cursor: pointer;
+      color: #ffffff;
+    }
+    .warning-item:last-child {
+      margin-bottom: 0;
+    }
+    .warning-item input[type="checkbox"] {
+      margin-right: 12px;
+      margin-top: 6px;
+      transform: scale(1.2);
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .story-text {
+      text-align: left;
+      line-height: 2.2;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+      white-space: pre-wrap;
+      border: 1px solid #333333;
+      padding: 24px;
+      width: 100%;
+      min-height: 260px;
+      background-color: #050505;
+    }
+
+    .page-flip-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    .flip-btn {
+      padding: 8px 18px;
+      background-color: #000000;
+      color: #ffffff;
+      border: 1px solid #888888;
+      font-family: inherit;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s, opacity 0.2s, border-color 0.2s;
+    }
+    .flip-btn:hover:not(:disabled) {
+      background-color: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+    .flip-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+    .story-page-indicator {
+      font-size: 0.85rem;
+      color: #aaaaaa;
+    }
+
+    .grid-container-npc {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin: 24px 0;
+      width: 100%;
+    }
+    .grid-container-shelf {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin: 24px 0;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    /* スプライトカード（枠線なし） */
+    .sprite-card {
+      position: relative;
+      background-color: transparent;
+      border: none;
+      padding: 15px 10px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .sprite-card:hover {
+      background-color: transparent;
+      transform: translateY(-2px);
+    }
+    .sprite-card.visited {
+      background-color: transparent;
+      color: #777777;
+    }
+    .visited .pixel-art-box,
+    .visited .shelf-art-box {
+      color: #555555;
+    }
+    .visited .sprite-img {
+      opacity: 0.55;
+    }
+
+    /* 控えめな既読マーク（左下） */
+    .subtle-mark {
+      display: none;
+      position: absolute;
+      bottom: 4px;
+      left: 8px;
+      font-size: 0.7rem;
+      color: #555555;
+      letter-spacing: -1px;
+    }
+    .sprite-card.visited .subtle-mark {
+      display: block;
+    }
+
+    .pixel-art-box {
+      width: 64px;
+      height: 64px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #cccccc;
+      margin-bottom: 8px;
+      border: none;
+      background-color: transparent;
+      overflow: hidden;
+    }
+    .shelf-art-box {
+      width: 100px;
+      height: 80px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #cccccc;
+      margin-bottom: 8px;
+      border: none;
+      background-color: transparent;
+      overflow: hidden;
+    }
+    .sprite-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      transition: opacity 0.2s;
+    }
+    .card-label {
+      font-size: 0.85rem;
+    }
+
+    /* その場に固定したまま対象以外を消す演出 */
+    body.in-dialog .screen.active .page-chrome {
+      display: none !important;
+    }
+    body.in-dialog .sprite-card:not(.focused-target) {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .sprite-card.focused-target {
+      border: none !important;
+      background-color: transparent !important;
+      color: #ffffff !important;
+      transform: none !important;
+      pointer-events: none;
+    }
+    .sprite-card.focused-target .pixel-art-box,
+    .sprite-card.focused-target .shelf-art-box {
+      border: none !important;
+      color: #ffffff !important;
+    }
+    .sprite-card.focused-target .sprite-img {
+      opacity: 1 !important;
+    }
+    .sprite-card.focused-target .subtle-mark {
+      display: none !important;
+    }
+
+    .progress-status {
+      font-size: 0.9rem;
+      color: #aaaaaa;
+      margin-bottom: 15px;
+    }
+
+    .confirm-area {
+      margin-top: 15px;
+      padding: 12px 20px;
+      border: 1px solid #444444;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.3s, opacity 0.3s;
+    }
+    .confirm-area.unlocked {
+      border-color: #ffffff;
+    }
+    .confirm-area.locked {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .confirm-area input[type="checkbox"] {
+      transform: scale(1.2);
+      cursor: pointer;
+    }
+    .confirm-area label {
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .next-btn {
+      margin-top: 20px;
+      padding: 12px 36px;
+      background-color: #000000;
+      color: #ffffff;
+      border: 1px solid #ffffff;
+      font-family: inherit;
+      font-size: 1rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s, opacity 0.3s;
+    }
+    .next-btn:hover:not(:disabled) {
+      background-color: #ffffff;
+      color: #000000;
+    }
+    .next-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+      border-color: #666666;
+    }
+
+    /* RPG風メッセージウィンドウ */
+    #rpg-window {
+      display: none;
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 680px;
+      min-height: 140px;
+      background-color: #000000;
+      border: 2px solid #ffffff;
+      padding: 20px 24px;
+      text-align: left;
+      z-index: 100;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.9);
+    }
+    #rpg-speaker {
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #cccccc;
+      font-size: 0.95rem;
+      letter-spacing: 0.1em;
+    }
+    #rpg-text {
+      font-size: 1rem;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      text-shadow: 0 0 2px rgba(255, 255, 255, 0.4);
+    }
+    #rpg-indicator {
+      position: absolute;
+      bottom: 12px;
+      right: 18px;
+      font-size: 0.85rem;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* 選択肢（はい／いいえ）のスタイル */
+    #rpg-choices {
+      display: none;
+      margin-top: 15px;
+      gap: 20px;
+    }
+    .choice-btn {
+      background: #000;
+      color: #fff;
+      border: 1px solid #fff;
+      padding: 6px 20px;
+      font-family: inherit;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .choice-btn:hover {
+      background: #fff;
+      color: #000;
+    }
+
+    .ending-message {
+      font-size: 1.2rem;
+      letter-spacing: 0.15em;
+      line-height: 2;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================
+       【忠告画面】lf_program_warning
+       ========================================== -->
+  <div id="screen-0" class="screen active">
+    <p style="margin-bottom: 24px; letter-spacing: 0.15em;">【 システム動作確認：利用規約・事前忠告 】</p>
+    <div class="warning-box">
+      <label class="warning-item">
+        <input type="checkbox" class="intro-check">
+        <span>本サイトは、ユーザーの個人情報の習得及び漏洩を目的としたものではありません。</span>
+      </label>
+      <label class="warning-item">
+        <input type="checkbox" class="intro-check">
+        <span>アニメーションが含まれる可能性があります。</span>
+      </label>
+      <label class="warning-item">
+        <input type="checkbox" class="intro-check">
+        <span>この世界で起きることを全て受け入れてください。</span>
+      </label>
+    </div>
+    <button id="btn-start" class="next-btn" disabled>確認して次へ進む</button>
+  </div>
+
+  <!-- ==========================================
+       【第1ページ】lf_program_message
+       ========================================== -->
+  <div id="screen-1" class="screen">
+    <p style="margin-bottom: 12px;">【 テスト1：テキスト描画確認 】</p>
+    <p style="font-size: 0.85rem; color: #888888; margin-bottom: 12px;">
+      矢印キー（← / →）またはボタンでページをめくって最後まで読んでください。
+    </p>
+    <div id="story-page-content" class="story-text"></div>
+    <div class="page-flip-controls">
+      <button id="btn-story-prev" class="flip-btn" disabled>← 前のページ</button>
+      <span id="story-page-indicator" class="story-page-indicator">1 / 6</span>
+      <button id="btn-story-next" class="flip-btn">次のページ →</button>
+    </div>
+
+    <div id="confirm-1" class="confirm-area locked">
+      <input type="checkbox" id="check-1" disabled>
+      <label for="check-1">上記の文が全て問題なく読めました</label>
+    </div>
+    <button id="btn-1" class="next-btn" disabled>次へ進む</button>
+  </div>
+
+  <!-- ==========================================
+       【第2ページ】lf_program_talking
+       ========================================== -->
+  <div id="screen-2" class="screen">
+    <p class="page-chrome" style="margin-bottom: 5px;">【 テスト2：NPC対話モジュール確認 】</p>
+    <p class="page-chrome progress-status">全員に話しかけてください（完了: <span id="npc-count">0</span> / 8）</p>
+
+    <div class="grid-container-npc">
+      <div class="sprite-card" onclick="talkToNpc(0, this)">
+        <div class="pixel-art-box">
+          <img src="p2_a_medium.png" alt="人物1" class="sprite-img">
+        </div>
+        <span class="card-label">人物1</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" onclick="talkToNpc(1, this)">
+        <div class="pixel-art-box">
+          <img src="p2_b_student.png" alt="人物2" class="sprite-img">
+        </div>
+        <span class="card-label">人物2</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" onclick="talkToNpc(2, this)">
+        <div class="pixel-art-box">
+          <img src="p2_c_villager1.png" alt="人物3" class="sprite-img">
+        </div>
+        <span class="card-label">人物3</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" onclick="talkToNpc(3, this)">
+        <div class="pixel-art-box">
+          <img src="p2_d_villager2.png" alt="人物4" class="sprite-img">
+        </div>
+        <span class="card-label">人物4</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" onclick="talkToNpc(4, this)">
+        <div class="pixel-art-box">
+          <img src="p2_e_assistant.png" alt="人物5" class="sprite-img">
+        </div>
+        <span class="card-label">人物5</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" onclick="talkToNpc(5, this)">
+        <div class="pixel-art-box">
+          <img src="p2_f_child_mother.png" alt="人物6" class="sprite-img">
+        </div>
+        <span class="card-label">人物6</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" onclick="talkToNpc(6, this)">
+        <div class="pixel-art-box">
+          <img src="p2_g_professor.png" alt="人物7" class="sprite-img">
+        </div>
+        <span class="card-label">人物7</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" onclick="talkToNpc(7, this)">
+        <div class="pixel-art-box">
+          <img src="p2_h_villager3.png" alt="人物8" class="sprite-img">
+        </div>
+        <span class="card-label">人物8</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+    </div>
+
+    <div id="confirm-2" class="page-chrome confirm-area locked">
+      <input type="checkbox" id="check-2" disabled>
+      <label for="check-2">全員と問題なく話せましたか？</label>
+    </div>
+    <button id="btn-2" class="page-chrome next-btn" disabled>次へ進む</button>
+  </div>
+
+  <!-- ==========================================
+       【第3ページ】lf_program_searching
+       ========================================== -->
+  <div id="screen-3" class="screen">
+    <p class="page-chrome" style="margin-bottom: 5px;">【 テスト3：オブジェクト調査確認 】</p>
+    <p class="page-chrome progress-status">全ての棚を調べてみましょう（完了: <span id="shelf-count">0</span> / 4）</p>
+
+    <div class="grid-container-shelf">
+      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_a_document.png" onclick="searchShelf(0, this)">
+        <div class="shelf-art-box">
+          <img src="p3_abcd_shelf.png" alt="調べ物A" class="sprite-img">
+        </div>
+        <span class="card-label">調べ物A</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_b_leg-report.png" onclick="searchShelf(1, this)">
+        <div class="shelf-art-box">
+          <img src="p3_abcd_shelf.png" alt="調べ物B" class="sprite-img">
+        </div>
+        <span class="card-label">調べ物B</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_c_crystal.png" onclick="searchShelf(2, this)">
+        <div class="shelf-art-box">
+          <img src="p3_abcd_shelf.png" alt="調べ物C" class="sprite-img">
+        </div>
+        <span class="card-label">調べ物C</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_d_letter.png" onclick="searchShelf(3, this)">
+        <div class="shelf-art-box">
+          <img src="p3_abcd_shelf.png" alt="調べ物D" class="sprite-img">
+        </div>
+        <span class="card-label">調べ物D</span>
+        <span class="subtle-mark">[ ✓ ]</span>
+      </div>
+    </div>
+
+    <div id="confirm-3" class="page-chrome confirm-area locked">
+      <input type="checkbox" id="check-3" disabled>
+      <label for="check-3">問題なく調べられましたか？</label>
+    </div>
+    <button id="btn-3" class="page-chrome next-btn" disabled>完了する</button>
+  </div>
+
+  <!-- ==========================================
+       【第4ページ（結末）】Thank You
+       ========================================== -->
+  <div id="screen-end" class="screen">
+    <p class="ending-message">ご協力ありがとうございました！ではまた後程！</p>
+  </div>
+
+  <!-- ==========================================
+       共通：RPG風メッセージウィンドウ
+       ========================================== -->
+  <div id="rpg-window">
+    <div id="rpg-speaker"></div>
+    <div id="rpg-text"></div>
+    <div id="rpg-choices">
+      <button class="choice-btn" onclick="handleChoice(true)">はい</button>
+      <button class="choice-btn" onclick="handleChoice(false)">いいえ</button>
+    </div>
+    <div id="rpg-indicator">▼ Enter / Click</div>
+  </div>
+
+  <script>
+    // ページ情報（タイトルとURLの定義）
+    const pageData = {
+      'screen-0': { title: 'lf_program_warning', url: 'Liberfable/chapter0/R8/beginning' },
+      'screen-1': { title: 'lf_program_message', url: 'Liberfable/chapter0/R8/test1' },
+      'screen-2': { title: 'lf_program_talking', url: 'Liberfable/chapter0/R8/test2' },
+      'screen-3': { title: 'lf_program_searching', url: 'Liberfable/chapter0/R8/test3' },
+      'screen-end': { title: 'Thank You', url: 'Liberfable/chapter0/R8/finish/thank_you' }
+    };
+
+    // URLを安全に反映させる関数
+    function updatePageRoute(screenId) {
+      if (!pageData[screenId]) return;
+      document.title = pageData[screenId].title;
+      try {
+        if (window.location.protocol === 'file:') {
+          window.location.hash = '/' + pageData[screenId].url;
+        } else {
+          history.pushState(null, '', '/' + pageData[screenId].url);
+        }
+      } catch (e) {}
+    }
+
+    // 画面切り替え関数
+    function switchScreen(fromId, toId) {
+      document.getElementById(fromId).classList.remove('active');
+      document.getElementById(toId).classList.add('active');
+      updatePageRoute(toId);
+    }
+
+    // 初期読み込み時のタイトル・URL設定
+    updatePageRoute('screen-0');
+
+    // 1. 導入画面
+    const introChecks = document.querySelectorAll('.intro-check');
+    const btnStart = document.getElementById('btn-start');
+
+    introChecks.forEach(chk => {
+      chk.addEventListener('change', () => {
+        const allChecked = Array.from(introChecks).every(c => c.checked);
+        btnStart.disabled = !allChecked;
+      });
+    });
+    btnStart.addEventListener('click', () => switchScreen('screen-0', 'screen-1'));
+
+    // 第1ページ：波線区切りページめくり
+    const storyPages = [
+`ここはどこだろう？
+何も見えない、何も聞こえない空間にいる。
+暑いとか寒いとかの感覚も分からない。
+誰もいないし、『私』という姿もはっきりしない。
+
+あ、なんとなくわかった気がする。
+これが俗に言う、『死後の世界』なのかも。
+
+でも私、死んだんだっけ？
+死んだら人間はそこで終わりなのに、意識があるってことは、
+私はまだ生きてる？
+でもこの世にこんな空間があるとは思えない。
+もしかしたら、死んだ後でも意識が残るとかいう、
+オカルトでよくあるアレなのかも。`,
+`あれからどれくらい経ったかな。
+1年たってるよとか言われたら、私普通に信じるよ。
+そんな感覚。ずっと暇。
+何もせず、誰かと喋ったり食べたりすることもない。
+ただひたすらに真っ黒な空間にいる。
+
+その内、自分も狂っていきそうな気がする。
+その内、我を忘れて
+何かを考えることに疲れるかも。
+結構長い間ここにいるのに、そうなってないことが幸いだよホント。
+
+でも、そうなるのも遠くないと思う。`,
+`突然、生気を感じた。
+私じゃない。また別の誰かの物。
+
+今、ここには誰かがいるんだ。
+全方位を、生気に囲まれている。
+『生きている』とこんなにも感じるのは初めてじゃないかな。
+
+だけど、私にはどうすることも出来ない。
+今はただ、この生気が私に何をしてくれるかを見守るしかない。`,
+`ん？ 何か暖かい……？
+温度を感じる！
+しかも、何か浮いてる？
+温水に潜ってる感じがする。
+
+やった！ ここに来てから初めて五感が仕事したぞ！！！
+
+ってことはさ、私早く水面から顔出さないとマズくない？
+窒息死しちゃうって。
+本当に私大丈夫かな。
+今度という今度は死ぬよ？ 私。
+
+え、何か全然苦しくない……。
+いや、何で？`,
+`……私、動ける！
+腕だ！ 足だ！ 舌だ！！
+私やっぱり生きてたんだ！
+あぁ、随分長い夢を見ていたみたいだね。
+
+そろそろこんな真っ暗な世界からはおさらばしよう。
+早速目を開けるんだ。
+光を堪能しよう……！！`,
+`え、何ここ。
+え？ 城？ 平原？
+……え？中世ヨーロッパか何か？
+何これ？また夢？これも幻？
+でも動く感覚はあるんだよな。
+間違いなく私は目が覚めてるし、生きてる。
+えっと、誰なんだろう、この人たちは？
+しかもこの目線、私赤ちゃんになったみたいじゃん。
+
+え、私、生まれ変わりました？
+こんなことある？
+
+っていうか向こうの方、何か明るくない？`
+    ];
+
+    let currentStoryPage = 0;
+    let maxStoryPageReached = 0;
+
+    const storyContentEl = document.getElementById('story-page-content');
+    const storyIndicatorEl = document.getElementById('story-page-indicator');
+    const btnStoryPrev = document.getElementById('btn-story-prev');
+    const btnStoryNext = document.getElementById('btn-story-next');
+    const check1 = document.getElementById('check-1');
+    const btn1 = document.getElementById('btn-1');
+
+    function renderStoryPage() {
+      storyContentEl.textContent = storyPages[currentStoryPage];
+      storyIndicatorEl.textContent = `${currentStoryPage + 1} / ${storyPages.length}`;
+      btnStoryPrev.disabled = currentStoryPage === 0;
+      btnStoryNext.disabled = currentStoryPage === storyPages.length - 1;
+
+      if (currentStoryPage > maxStoryPageReached) {
+        maxStoryPageReached = currentStoryPage;
+      }
+      if (maxStoryPageReached === storyPages.length - 1) {
+        unlockConfirm('confirm-1', 'check-1');
+      }
+    }
+
+    function flipStoryPage(delta) {
+      const nextIndex = currentStoryPage + delta;
+      if (nextIndex < 0 || nextIndex >= storyPages.length) return;
+      currentStoryPage = nextIndex;
+      renderStoryPage();
+    }
+
+    renderStoryPage();
+
+    btnStoryPrev.addEventListener('click', () => flipStoryPage(-1));
+    btnStoryNext.addEventListener('click', () => flipStoryPage(1));
+
+    check1.addEventListener('change', () => { btn1.disabled = !check1.checked; });
+    btn1.addEventListener('click', () => switchScreen('screen-1', 'screen-2'));
+
+    // 2. NPC 1〜8の会話データ
+    const npcDialoguesList = [
+      [
+        { speaker: "人物1", text: "彼女はどこへ行った？" },
+        { speaker: "人物1", text: "彼女はどうして飛び立った？" },
+        { speaker: "人物1", text: "誰も知らない" },
+        { speaker: "人物1", text: "アハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハハ" },
+        { speaker: "人物1", text: "だーれも知らない" }
+      ],
+      [
+        { speaker: "人物2", text: "あの人は何かを見つけた。" },
+        { speaker: "人物2", text: "『アイツ』が作った何かだよ。" },
+        { speaker: "人物2", text: "秘密のどうのと言っていたけど、\n俺にはよく聞こえなかった。" },
+        { speaker: "人物2", text: "あの人が持ち出したのは悪用のためか？\n少なくとも、いいことのためにとは思えないな。" },
+        { speaker: "人物2", text: "一方『アイツ』の場合は？\nでもアイツに悪意は全く感じない。" },
+        { speaker: "人物2", text: "何か別の目的があるに違いない。" },
+        { speaker: "人物2", text: "とはいえ、あの人が復讐に使うと言ったとしても\n止めるべきか分からない。" },
+        { speaker: "人物2", text: "それ相応のことを、\nあの人は経験したからね。" }
+      ],
+      [
+        { speaker: "人物3", text: "青い男を知ってるか？\n前に勇者の跡を継いだ、あの若い男だよ。" },
+        { speaker: "人物3", text: "あの子は危険だ" },
+        { speaker: "人物3", text: "前に一人の少女を湖に引きずり込んだ。\n黄色い服の少女さ。" },
+        { speaker: "人物3", text: "少年は戻ってきたけど、\n少女は帰らぬ人になった。" },
+        { speaker: "人物3", text: "その事件は、我々が知らない間に起きた。" },
+        { speaker: "人物3", text: "みんなが少女を殺し、\n少年を殺しかけた犯人が別にいると噂する。" },
+        { speaker: "人物3", text: "しかし私はそんなことは信じない" },
+        { speaker: "人物3", text: "私は全て見ていた。\nあの少年が、少女を殺したんだ。" }
+      ],
+      [
+        { speaker: "人物4", text: "あの子は不幸じゃ。" },
+        { speaker: "人物4", text: "恋する少女を溺死させられ、\n挙句一部からは『お前が犯人だ』と言われる。" },
+        { speaker: "人物4", text: "バカバカしい……。\n彼を誰だと思っている？彼は勇者だ。" },
+        { speaker: "人物4", text: "それに湖から上がった彼の姿を見ただろう？\nあの何かに怯える、真っ青な顔の姿の彼を" },
+        { speaker: "人物4", text: "私も、何があったのかは分からない。\nもしかしたら本当に彼が犯人なのかもしれない。" },
+        { speaker: "人物4", text: "ただ一つだけ言えることは" },
+        { speaker: "人物4", text: "今の彼はそっとしておいた方がいいと言うことじゃ。" }
+      ],
+      [
+        { speaker: "人物5", text: "この世界は不思議だ。\n博士もそう言った。" },
+        { speaker: "人物5", text: "中身が違うだけで、\nここまで世界が大きく変わるとは、とね。" },
+        { speaker: "人物5", text: "生き物は不思議だ。\n博士は分かってた。" },
+        { speaker: "人物5", text: "あの男はただのサイコパスだ。\n変わるのも、まあ想像の範囲ないではあったね。" },
+        { speaker: "人物5", text: "想像以上であったことは否定しないがね。" }
+      ],
+      [
+        { speaker: "人物6", text: "時々変なこと考えるんだよね。" },
+        { speaker: "人物6", text: "どこかにこことは全く違う世界があって、" },
+        { speaker: "人物6", text: "そこは、ここと人も時代も、文化も生き方も\n何もかもが違う。" },
+        { speaker: "人物6", text: "なのに何故か私だけは\nその世界にもいるんだ。" },
+        { speaker: "人物6", text: "別に特別な力があるでもなく、\nどっちの世界でも、何か功績を残すわけでもなく、" },
+        { speaker: "人物6", text: "私はどっちの世界にもいるんだ。\nちょっと面白くない？" },
+        { speaker: "人物6", text: "……え？\n何でそんなことになるんだ、って？" },
+        { speaker: "人物6", text: "さぁね。\nそんなことをした人物に聞いた方が速いんじゃないかな……？" }
+      ],
+      [
+        { speaker: "人物7", text: "編集済みです。" },
+        { speaker: "人物7", text: "これからよろしく頼みますよ。" }
+      ],
+      [
+        { speaker: "人物8", text: "時々『呪い殺す』とかっていう\n逸話があったりするが" },
+        { speaker: "人物8", text: "あの男は間違いなく呪い殺されたと思うよ" },
+        { speaker: "人物8", text: "死に際に喋っていたことが分からないし\nどうして彼が屋根から飛び降りたのか分からない。" },
+        { speaker: "人物8", text: "誰かに操られていたのか？\nまるでパラサイトだ。" },
+        { speaker: "人物8", text: "しかもここ最近、そういう変死は\n多く見られる。" },
+        { speaker: "人物8", text: "そして不思議な全員に共通する点がある。" },
+        { speaker: "人物8", text: "どうも、紺青の勇者と相対すると\n変死するんだそうだ。" }
+      ]
+    ];
+
+    let talkedNpcs = new Array(8).fill(false);
+
+    function talkToNpc(index, cardElement) {
+      if (isDialogActive) return;
+
+      setFocusMode(cardElement);
+
+      if (!talkedNpcs[index]) {
+        talkedNpcs[index] = true;
+        updateNpcProgress();
+        cardElement.classList.add('visited');
+      }
+
+      startDialog(npcDialoguesList[index], null);
+    }
+
+    function updateNpcProgress() {
+      const count = talkedNpcs.filter(Boolean).length;
+      document.getElementById('npc-count').textContent = count;
+      if (count === 8) {
+        unlockConfirm('confirm-2', 'check-2');
+      }
+    }
+
+    const check2 = document.getElementById('check-2');
+    const btn2 = document.getElementById('btn-2');
+    check2.addEventListener('change', () => { btn2.disabled = !check2.checked; });
+    btn2.addEventListener('click', () => switchScreen('screen-2', 'screen-3'));
+
+    // 3. 棚 4つの調査データ
+    const shelfDialoguesList = [
+      // 調べ物A：研究員の日記
+      {
+        type: "choice",
+        speaker: "調べ物A",
+        promptText: "どこかの研究員の日記がある。\n所々に血が飛び散っているように見える。\n読む？",
+        yesLines: [
+          { speaker: "調べ物A", text: "『どうやらあの女からは逃げられないようだ。" },
+          { speaker: "調べ物A", text: "私の研究員仲間も全員が\nあの女に狂わされた。" },
+          { speaker: "調べ物A", text: "私が壊れる日が来るのも\nそう遠くはない。" },
+          { speaker: "調べ物A", text: "それはまるで涙の結晶のような。" },
+          { speaker: "調べ物A", text: "一つ思い出したことがある" },
+          { speaker: "調べ物A", text: "それは、昔どこかで聞いた\n都市伝説と非常に似ている" },
+          { speaker: "調べ物A", text: "事実、私が見る幻覚の場所は\n私が昔通っていた魔法学校と同じ場所だ。" },
+          { speaker: "調べ物A", text: "しかし今はその女が誰か\n思い出さない方がいいかもしれない。" },
+          { speaker: "調べ物A", text: "次という次こそは殺される。" },
+          { speaker: "調べ物A", text: "それはまるで涙の結晶のような。" },
+          { speaker: "調べ物A", text: "あぁ、遂に私の番が来たようだ。" },
+          { speaker: "調べ物A", text: "さぁ私を幸福へ導いて下され。" },
+          { speaker: "調べ物A", text: "まさにそこにある楽園へ\n私を連れて行ってくださいませ" },
+          { speaker: "調べ物A", text: "それはまるで涙の結晶のような。" },
+          { speaker: "調べ物A", text: "それはまるで涙の結晶のような" },
+          { speaker: "調べ物A", text: "それはまるで涙の結晶のようなそれはまるで涙の結晶のようなそれはまるで涙の結晶のようなそれはまるで涙の結晶のようなそれはまるで奇怪な跡のようなそれはまるで涙あああああああああああああああああああああああああああああああああああああああああああああああははははははははははははははは』" },
+          { speaker: "調べ物A", text: "記録はここで途切れている。" }
+        ]
+      },
+      // 調べ物B：袋の中身と研究記録
+      {
+        type: "choice",
+        speaker: "調べ物B",
+        promptText: "何かが袋に入っている。\n見てみる？",
+        yesLines: [
+          { speaker: "調べ物B", text: "誰かの研究員が研究に使っていた物質のようだ。" },
+          { speaker: "調べ物B", text: "中には黒い物質と\nB6サイズの紙が入っている。" },
+          { speaker: "調べ物B", text: "黒い物質からは灰の匂いがし、\n紅い蛇の紋章が刻まれている。" },
+          { speaker: "調べ物B", text: "紙は研究記録のようだ。\nこう書かれている。" },
+          { speaker: "調べ物B", text: "『遺体番号：40192\n死因：焼死\n身元：不明』" },
+          { speaker: "調べ物B", text: "紙の裏にも何か書かれている。\nメモのようだ。こう書かれている" },
+          { speaker: "調べ物B", text: "『遺体保管から二日後、手首に赤く蛇型に掘られた跡が発生\n↑現在調査中』" },
+          { speaker: "調べ物B", text: "『追記：蛇型の跡の調査は中止』" },
+          { speaker: "調べ物B", text: "『関心を持って調査に出たものは全員死んだ』" },
+          { speaker: "調べ物B", text: "『私も憑りつかれた』" },
+          { speaker: "調べ物B", text: "……とだけ。" }
+        ]
+      },
+      // 調べ物C：5色のジュエルとメモ
+      {
+        type: "normal",
+        lines: [
+          { speaker: "調べ物C", text: "袋の中にジュエルが入っている。" },
+          { speaker: "調べ物C", text: "赤、青、緑、紫、灰色の5色だ" },
+          { speaker: "調べ物C", text: "そして袋の中にもう一つ、紙が入っている。\nメモ用紙のようだ。こう書かれている" },
+          { speaker: "調べ物C", text: "『所有者を変えよう。" },
+          { speaker: "調べ物C", text: "赤は紫の男……\nいや、順番に行こう。" },
+          { speaker: "調べ物C", text: "青は一旦保留。灰色は白の子が最適だ。\n緑はスカーレット。" },
+          { speaker: "調べ物C", text: "紫はアイドルの子。そして赤が紫の男だ。" },
+          { speaker: "調べ物C", text: "問題は青だ。\n適任がいない。" },
+          { speaker: "調べ物C", text: "…………いや、待てよ？" },
+          { speaker: "調べ物C", text: "あの男を\nこの世界に挿入してみるか？" },
+          { speaker: "調べ物C", text: "そして新たな被験者に\n殺してもらう" },
+          { speaker: "調べ物C", text: "まさに一石二鳥じゃないか\n我ながらなんて素晴らしいアイデアなんだ……！" },
+          { speaker: "調べ物C", text: "青はあの男で決まりだ。』" }
+        ]
+      },
+      // 調べ物D：手紙の封筒と写真（途中でp3_d_photo.pngに切り替え）
+      {
+        type: "normal",
+        lines: [
+          { speaker: "調べ物D", text: "手紙の封筒が入っている。" },
+          { speaker: "調べ物D", text: "宛先人欄には『あなたの味方』と書かれている。" },
+          { speaker: "調べ物D", text: "メッセージには\n『大丈夫。一人じゃない』と書かれている。" },
+          { speaker: "調べ物D", text: "手紙の上部には、破りかけたような跡がある。" },
+          { speaker: "調べ物D", text: "……ん？" },
+          { speaker: "調べ物D", text: "手紙を戻そうとしたら、一つの写真が\n封筒の中から出てきた。", switchImage: "p3_d_photo.png" },
+          { speaker: "調べ物D", text: "大学生くらいの人物5人が\n肩を並べて楽しそうにピースサインをしている。" },
+          { speaker: "調べ物D", text: "3人は男子、2人は女子だ。" },
+          { speaker: "調べ物D", text: "全員、誰かは分からないが\n全員楽しそうだ。" }
+        ]
+      }
+    ];
+
+    let searchedShelves = new Array(4).fill(false);
+
+    function searchShelf(index, cardElement) {
+      if (isDialogActive) return;
+
+      setFocusMode(cardElement);
+
+      if (!searchedShelves[index]) {
+        searchedShelves[index] = true;
+        updateShelfProgress();
+        cardElement.classList.add('visited');
+      }
+
+      const shelfData = shelfDialoguesList[index];
+      if (shelfData.type === "choice") {
+        startChoiceDialog(shelfData);
+      } else {
+        startDialog(shelfData.lines, null);
+      }
+    }
+
+    function updateShelfProgress() {
+      const count = searchedShelves.filter(Boolean).length;
+      document.getElementById('shelf-count').textContent = count;
+      if (count === 4) {
+        unlockConfirm('confirm-3', 'check-3');
+      }
+    }
+
+    const check3 = document.getElementById('check-3');
+    const btn3 = document.getElementById('btn-3');
+    check3.addEventListener('change', () => { btn3.disabled = !check3.checked; });
+    btn3.addEventListener('click', () => switchScreen('screen-3', 'screen-end'));
+
+    // 対象をその場に固定したまま、他の要素を消す関数（クリック時の画像切り替えに対応）
+    function setFocusMode(cardElement) {
+      clearFocusMode();
+      cardElement.classList.add('focused-target');
+
+      const activeImgSrc = cardElement.getAttribute('data-active-img');
+      const boxEl = cardElement.querySelector('.pixel-art-box, .shelf-art-box');
+      if (boxEl && activeImgSrc) {
+        let imgEl = boxEl.querySelector('.sprite-img');
+        if (!imgEl) {
+          imgEl = document.createElement('img');
+          imgEl.className = 'sprite-img';
+          imgEl.alt = cardElement.querySelector('.card-label')?.textContent || '';
+          boxEl.appendChild(imgEl);
+        }
+        imgEl.src = activeImgSrc;
+      }
+
+      document.body.classList.add('in-dialog');
+    }
+
+    // フォーカス中の対象画像を動的に切り替える関数（調べ物Dの途中で写真へ変更用）
+    function updateFocusedImage(newSrc) {
+      const focusedCard = document.querySelector('.sprite-card.focused-target');
+      if (!focusedCard || !newSrc) return;
+      const boxEl = focusedCard.querySelector('.pixel-art-box, .shelf-art-box');
+      if (!boxEl) return;
+      let imgEl = boxEl.querySelector('.sprite-img');
+      if (!imgEl) {
+        imgEl = document.createElement('img');
+        imgEl.className = 'sprite-img';
+        imgEl.alt = focusedCard.querySelector('.card-label')?.textContent || '';
+        boxEl.appendChild(imgEl);
+      }
+      imgEl.src = newSrc;
+    }
+
+    // フォーカス状態を解除して元の画面に戻す関数
+    function clearFocusMode() {
+      document.querySelectorAll('.sprite-card.focused-target').forEach(el => {
+        const defaultImgSrc = el.getAttribute('data-default-img');
+        const boxEl = el.querySelector('.pixel-art-box, .shelf-art-box');
+        const imgEl = boxEl ? boxEl.querySelector('.sprite-img') : null;
+        if (defaultImgSrc && imgEl) {
+          imgEl.src = defaultImgSrc;
+        }
+        el.classList.remove('focused-target');
+      });
+      document.body.classList.remove('in-dialog');
+    }
+
+    function unlockConfirm(areaId, checkboxId) {
+      const area = document.getElementById(areaId);
+      const chk = document.getElementById(checkboxId);
+      area.classList.remove('locked');
+      area.classList.add('unlocked');
+      chk.disabled = false;
+    }
+
+    // RPG風メッセージウィンドウの制御変数
+    const rpgWindow = document.getElementById('rpg-window');
+    const rpgSpeaker = document.getElementById('rpg-speaker');
+    const rpgText = document.getElementById('rpg-text');
+    const rpgIndicator = document.getElementById('rpg-indicator');
+    const rpgChoices = document.getElementById('rpg-choices');
+
+    let isDialogActive = false;
+    let currentLines = [];
+    let currentIndex = 0;
+    let isTyping = false;
+    let typingTimer = null;
+    let onDialogComplete = null;
+    let isChoiceMode = false;
+
+    // 通常・セリフ用ダイアログ開始
+    function startDialog(lines, callback) {
+      isDialogActive = true;
+      isChoiceMode = false;
+      currentLines = lines;
+      currentIndex = 0;
+      onDialogComplete = callback;
+      rpgChoices.style.display = 'none';
+      rpgIndicator.style.display = 'block';
+      rpgWindow.style.display = 'block';
+      showLine();
+    }
+
+    // 選択肢付きダイアログ開始
+    function startChoiceDialog(shelfData) {
+      isDialogActive = true;
+      isChoiceMode = true;
+      onDialogComplete = null;
+      rpgSpeaker.textContent = shelfData.speaker;
+      rpgText.textContent = "";
+      rpgChoices.style.display = 'none';
+      rpgIndicator.style.display = 'block';
+      rpgWindow.style.display = 'block';
+      isTyping = true;
+
+      let charIndex = 0;
+      const fullText = shelfData.promptText;
+      clearInterval(typingTimer);
+      typingTimer = setInterval(() => {
+        rpgText.textContent += fullText.charAt(charIndex);
+        charIndex++;
+        if (charIndex >= fullText.length) {
+          clearInterval(typingTimer);
+          isTyping = false;
+          rpgChoices.style.display = 'flex';
+          rpgIndicator.style.display = 'none';
+        }
+      }, 30);
+
+      window.tempYesLines = shelfData.yesLines;
+    }
+
+    // 「はい」「いいえ」が選ばれたときの処理
+    function handleChoice(choseYes) {
+      rpgChoices.style.display = 'none';
+      if (choseYes) {
+        isChoiceMode = false;
+        rpgIndicator.style.display = 'block';
+        currentLines = window.tempYesLines;
+        currentIndex = 0;
+        showLine();
+      } else {
+        rpgWindow.style.display = 'none';
+        clearFocusMode();
+        isDialogActive = false;
+        isChoiceMode = false;
+      }
+    }
+
+    function showLine() {
+      const line = currentLines[currentIndex];
+      if (line.switchImage) {
+        updateFocusedImage(line.switchImage);
+      }
+      rpgSpeaker.textContent = line.speaker;
+      rpgText.textContent = "";
+      isTyping = true;
+
+      let charIndex = 0;
+      clearInterval(typingTimer);
+      typingTimer = setInterval(() => {
+        rpgText.textContent += line.text.charAt(charIndex);
+        charIndex++;
+        if (charIndex >= line.text.length) {
+          clearInterval(typingTimer);
+          isTyping = false;
+        }
+      }, 30);
+    }
+
+    function advanceDialog() {
+      if (!isDialogActive || isChoiceMode) return;
+
+      if (isTyping) {
+        clearInterval(typingTimer);
+        rpgText.textContent = currentLines[currentIndex].text;
+        isTyping = false;
+        return;
+      }
+
+      currentIndex++;
+      if (currentIndex < currentLines.length) {
+        showLine();
+      } else {
+        rpgWindow.style.display = 'none';
+        clearFocusMode();
+        isDialogActive = false;
+        if (onDialogComplete) onDialogComplete();
+      }
+    }
+
+    rpgWindow.addEventListener('click', (e) => {
+      if (e.target.classList.contains('choice-btn')) return;
+      advanceDialog();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const isScreen1Active = document.getElementById('screen-1').classList.contains('active');
+      if (isScreen1Active && !isDialogActive) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          flipStoryPage(1);
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          flipStoryPage(-1);
+          return;
+        }
+      }
+
+      if (isDialogActive && !isChoiceMode && e.key === 'Enter') {
+        e.preventDefault();
+        advanceDialog();
+      }
+    });
+  </script>
+</body>
+</html>

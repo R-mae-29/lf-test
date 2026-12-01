@@ -130,7 +130,6 @@
       max-width: 500px;
     }
 
-    /* スプライトカード（枠線なし） */
     .sprite-card {
       position: relative;
       background-color: transparent;
@@ -158,7 +157,6 @@
       opacity: 0.55;
     }
 
-    /* 控えめな既読マーク（左下） */
     .subtle-mark {
       display: none;
       position: absolute;
@@ -186,6 +184,7 @@
       overflow: hidden;
     }
     .shelf-art-box {
+      position: relative;
       width: 100px;
       height: 80px;
       display: flex;
@@ -205,11 +204,16 @@
       image-rendering: pixelated;
       transition: opacity 0.2s;
     }
+    .shelf-art-box .sprite-img {
+      display: none;
+    }
+    .shelf-art-box .sprite-img.is-visible {
+      display: block;
+    }
     .card-label {
       font-size: 0.85rem;
     }
 
-    /* その場に固定したまま対象以外を消す演出 */
     body.in-dialog .screen.active .page-chrome {
       display: none !important;
     }
@@ -289,7 +293,6 @@
       border-color: #666666;
     }
 
-    /* RPG風メッセージウィンドウ */
     #rpg-window {
       display: none;
       position: fixed;
@@ -332,7 +335,6 @@
       50%, 100% { opacity: 0; }
     }
 
-    /* 選択肢（はい／いいえ）のスタイル */
     #rpg-choices {
       display: none;
       margin-top: 15px;
@@ -361,9 +363,7 @@
 </head>
 <body>
 
-  <!-- ==========================================
-       【忠告画面】lf_program_warning
-       ========================================== -->
+  <!-- 【忠告画面】lf_program_warning -->
   <div id="screen-0" class="screen active">
     <p style="margin-bottom: 24px; letter-spacing: 0.15em;">【 システム動作確認：利用規約・事前忠告 】</p>
     <div class="warning-box">
@@ -383,9 +383,7 @@
     <button id="btn-start" class="next-btn" disabled>確認して次へ進む</button>
   </div>
 
-  <!-- ==========================================
-       【第1ページ】lf_program_message
-       ========================================== -->
+  <!-- 【第1ページ】lf_program_message -->
   <div id="screen-1" class="screen">
     <p style="margin-bottom: 12px;">【 テスト1：テキスト描画確認 】</p>
     <p style="font-size: 0.85rem; color: #888888; margin-bottom: 12px;">
@@ -405,9 +403,7 @@
     <button id="btn-1" class="next-btn" disabled>次へ進む</button>
   </div>
 
-  <!-- ==========================================
-       【第2ページ】lf_program_talking
-       ========================================== -->
+  <!-- 【第2ページ】lf_program_talking -->
   <div id="screen-2" class="screen">
     <p class="page-chrome" style="margin-bottom: 5px;">【 テスト2：NPC対話モジュール確認 】</p>
     <p class="page-chrome progress-status">全員に話しかけてください（完了: <span id="npc-count">0</span> / 8）</p>
@@ -478,38 +474,41 @@
     <button id="btn-2" class="page-chrome next-btn" disabled>次へ進む</button>
   </div>
 
-  <!-- ==========================================
-       【第3ページ】lf_program_searching
-       ========================================== -->
+  <!-- 【第3ページ】lf_program_searching -->
   <div id="screen-3" class="screen">
     <p class="page-chrome" style="margin-bottom: 5px;">【 テスト3：オブジェクト調査確認 】</p>
     <p class="page-chrome progress-status">全ての棚を調べてみましょう（完了: <span id="shelf-count">0</span> / 4）</p>
 
     <div class="grid-container-shelf">
-      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_a_document.png" onclick="searchShelf(0, this)">
+      <div class="sprite-card" onclick="searchShelf(0, this)">
         <div class="shelf-art-box">
-          <img src="p3_abcd_shelf.png" alt="調べ物A" class="sprite-img">
+          <img src="p3_abcd_shelf.png" alt="調べ物A" class="sprite-img default-img is-visible">
+          <img src="p3_a_document.png" alt="調べ物A中身" class="sprite-img active-img">
         </div>
         <span class="card-label">調べ物A</span>
         <span class="subtle-mark">[ ✓ ]</span>
       </div>
-      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_b_leg-report.png" onclick="searchShelf(1, this)">
+      <div class="sprite-card" onclick="searchShelf(1, this)">
         <div class="shelf-art-box">
-          <img src="p3_abcd_shelf.png" alt="調べ物B" class="sprite-img">
+          <img src="p3_abcd_shelf.png" alt="調べ物B" class="sprite-img default-img is-visible">
+          <img src="p3_b_leg-report.png" alt="調べ物B中身" class="sprite-img active-img">
         </div>
         <span class="card-label">調べ物B</span>
         <span class="subtle-mark">[ ✓ ]</span>
       </div>
-      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_c_crystal.png" onclick="searchShelf(2, this)">
+      <div class="sprite-card" onclick="searchShelf(2, this)">
         <div class="shelf-art-box">
-          <img src="p3_abcd_shelf.png" alt="調べ物C" class="sprite-img">
+          <img src="p3_abcd_shelf.png" alt="調べ物C" class="sprite-img default-img is-visible">
+          <img src="p3_c_crystal.png" alt="調べ物C中身" class="sprite-img active-img">
         </div>
         <span class="card-label">調べ物C</span>
         <span class="subtle-mark">[ ✓ ]</span>
       </div>
-      <div class="sprite-card" data-default-img="p3_abcd_shelf.png" data-active-img="p3_d_letter.png" onclick="searchShelf(3, this)">
+      <div class="sprite-card" onclick="searchShelf(3, this)">
         <div class="shelf-art-box">
-          <img src="p3_abcd_shelf.png" alt="調べ物D" class="sprite-img">
+          <img src="p3_abcd_shelf.png" alt="調べ物D" class="sprite-img default-img is-visible">
+          <img src="p3_d_letter.png" alt="調べ物D手紙" class="sprite-img active-img">
+          <img src="p3_d_photo.png" alt="調べ物D写真" class="sprite-img photo-img">
         </div>
         <span class="card-label">調べ物D</span>
         <span class="subtle-mark">[ ✓ ]</span>
@@ -523,16 +522,12 @@
     <button id="btn-3" class="page-chrome next-btn" disabled>完了する</button>
   </div>
 
-  <!-- ==========================================
-       【第4ページ（結末）】Thank You
-       ========================================== -->
+  <!-- 【第4ページ（結末）】Thank You -->
   <div id="screen-end" class="screen">
     <p class="ending-message">ご協力ありがとうございました！ではまた後程！</p>
   </div>
 
-  <!-- ==========================================
-       共通：RPG風メッセージウィンドウ
-       ========================================== -->
+  <!-- 共通：RPG風メッセージウィンドウ -->
   <div id="rpg-window">
     <div id="rpg-speaker"></div>
     <div id="rpg-text"></div>
@@ -544,7 +539,6 @@
   </div>
 
   <script>
-    // ページ情報（タイトルとURLの定義）
     const pageData = {
       'screen-0': { title: 'lf_program_warning', url: 'Liberfable/chapter0/R8/beginning' },
       'screen-1': { title: 'lf_program_message', url: 'Liberfable/chapter0/R8/test1' },
@@ -553,7 +547,6 @@
       'screen-end': { title: 'Thank You', url: 'Liberfable/chapter0/R8/finish/thank_you' }
     };
 
-    // URLを安全に反映させる関数
     function updatePageRoute(screenId) {
       if (!pageData[screenId]) return;
       document.title = pageData[screenId].title;
@@ -566,14 +559,12 @@
       } catch (e) {}
     }
 
-    // 画面切り替え関数
     function switchScreen(fromId, toId) {
       document.getElementById(fromId).classList.remove('active');
       document.getElementById(toId).classList.add('active');
       updatePageRoute(toId);
     }
 
-    // 初期読み込み時のタイトル・URL設定
     updatePageRoute('screen-0');
 
     // 1. 導入画面
@@ -802,7 +793,6 @@
 
     // 3. 棚 4つの調査データ
     const shelfDialoguesList = [
-      // 調べ物A：研究員の日記
       {
         type: "choice",
         speaker: "調べ物A",
@@ -827,7 +817,6 @@
           { speaker: "調べ物A", text: "記録はここで途切れている。" }
         ]
       },
-      // 調べ物B：袋の中身と研究記録
       {
         type: "choice",
         speaker: "調べ物B",
@@ -846,7 +835,6 @@
           { speaker: "調べ物B", text: "……とだけ。" }
         ]
       },
-      // 調べ物C：5色のジュエルとメモ
       {
         type: "normal",
         lines: [
@@ -865,7 +853,6 @@
           { speaker: "調べ物C", text: "青はあの男で決まりだ。』" }
         ]
       },
-      // 調べ物D：手紙の封筒と写真（途中でp3_d_photo.pngに切り替え）
       {
         type: "normal",
         lines: [
@@ -874,7 +861,7 @@
           { speaker: "調べ物D", text: "メッセージには\n『大丈夫。一人じゃない』と書かれている。" },
           { speaker: "調べ物D", text: "手紙の上部には、破りかけたような跡がある。" },
           { speaker: "調べ物D", text: "……ん？" },
-          { speaker: "調べ物D", text: "手紙を戻そうとしたら、一つの写真が\n封筒の中から出てきた。", switchImage: "p3_d_photo.png" },
+          { speaker: "調べ物D", text: "手紙を戻そうとしたら、一つの写真が\n封筒の中から出てきた。", switchToPhoto: true },
           { speaker: "調べ物D", text: "大学生くらいの人物5人が\n肩を並べて楽しそうにピースサインをしている。" },
           { speaker: "調べ物D", text: "3人は男子、2人は女子だ。" },
           { speaker: "調べ物D", text: "全員、誰かは分からないが\n全員楽しそうだ。" }
@@ -916,51 +903,43 @@
     check3.addEventListener('change', () => { btn3.disabled = !check3.checked; });
     btn3.addEventListener('click', () => switchScreen('screen-3', 'screen-end'));
 
-    // 対象をその場に固定したまま、他の要素を消す関数（クリック時の画像切り替えに対応）
+    function setShelfImages(cardElement, mode) {
+      const defaultImg = cardElement.querySelector('.default-img');
+      const activeImg = cardElement.querySelector('.active-img');
+      const photoImg = cardElement.querySelector('.photo-img');
+
+      [defaultImg, activeImg, photoImg].forEach(img => {
+        if (img) img.classList.remove('is-visible');
+      });
+
+      if (mode === 'active' && activeImg) {
+        activeImg.classList.add('is-visible');
+      } else if (mode === 'photo' && photoImg) {
+        photoImg.classList.add('is-visible');
+      } else if (defaultImg) {
+        defaultImg.classList.add('is-visible');
+      }
+    }
+
     function setFocusMode(cardElement) {
       clearFocusMode();
       cardElement.classList.add('focused-target');
-
-      const activeImgSrc = cardElement.getAttribute('data-active-img');
-      const boxEl = cardElement.querySelector('.pixel-art-box, .shelf-art-box');
-      if (boxEl && activeImgSrc) {
-        let imgEl = boxEl.querySelector('.sprite-img');
-        if (!imgEl) {
-          imgEl = document.createElement('img');
-          imgEl.className = 'sprite-img';
-          imgEl.alt = cardElement.querySelector('.card-label')?.textContent || '';
-          boxEl.appendChild(imgEl);
-        }
-        imgEl.src = activeImgSrc;
+      if (cardElement.closest('#screen-3')) {
+        setShelfImages(cardElement, 'active');
       }
-
       document.body.classList.add('in-dialog');
     }
 
-    // フォーカス中の対象画像を動的に切り替える関数（調べ物Dの途中で写真へ変更用）
-    function updateFocusedImage(newSrc) {
+    function switchFocusedShelfToPhoto() {
       const focusedCard = document.querySelector('.sprite-card.focused-target');
-      if (!focusedCard || !newSrc) return;
-      const boxEl = focusedCard.querySelector('.pixel-art-box, .shelf-art-box');
-      if (!boxEl) return;
-      let imgEl = boxEl.querySelector('.sprite-img');
-      if (!imgEl) {
-        imgEl = document.createElement('img');
-        imgEl.className = 'sprite-img';
-        imgEl.alt = focusedCard.querySelector('.card-label')?.textContent || '';
-        boxEl.appendChild(imgEl);
-      }
-      imgEl.src = newSrc;
+      if (!focusedCard) return;
+      setShelfImages(focusedCard, 'photo');
     }
 
-    // フォーカス状態を解除して元の画面に戻す関数
     function clearFocusMode() {
       document.querySelectorAll('.sprite-card.focused-target').forEach(el => {
-        const defaultImgSrc = el.getAttribute('data-default-img');
-        const boxEl = el.querySelector('.pixel-art-box, .shelf-art-box');
-        const imgEl = boxEl ? boxEl.querySelector('.sprite-img') : null;
-        if (defaultImgSrc && imgEl) {
-          imgEl.src = defaultImgSrc;
+        if (el.closest('#screen-3')) {
+          setShelfImages(el, 'default');
         }
         el.classList.remove('focused-target');
       });
@@ -975,7 +954,6 @@
       chk.disabled = false;
     }
 
-    // RPG風メッセージウィンドウの制御変数
     const rpgWindow = document.getElementById('rpg-window');
     const rpgSpeaker = document.getElementById('rpg-speaker');
     const rpgText = document.getElementById('rpg-text');
@@ -990,7 +968,6 @@
     let onDialogComplete = null;
     let isChoiceMode = false;
 
-    // 通常・セリフ用ダイアログ開始
     function startDialog(lines, callback) {
       isDialogActive = true;
       isChoiceMode = false;
@@ -1003,7 +980,6 @@
       showLine();
     }
 
-    // 選択肢付きダイアログ開始
     function startChoiceDialog(shelfData) {
       isDialogActive = true;
       isChoiceMode = true;
@@ -1032,7 +1008,6 @@
       window.tempYesLines = shelfData.yesLines;
     }
 
-    // 「はい」「いいえ」が選ばれたときの処理
     function handleChoice(choseYes) {
       rpgChoices.style.display = 'none';
       if (choseYes) {
@@ -1051,8 +1026,8 @@
 
     function showLine() {
       const line = currentLines[currentIndex];
-      if (line.switchImage) {
-        updateFocusedImage(line.switchImage);
+      if (line.switchToPhoto) {
+        switchFocusedShelfToPhoto();
       }
       rpgSpeaker.textContent = line.speaker;
       rpgText.textContent = "";
